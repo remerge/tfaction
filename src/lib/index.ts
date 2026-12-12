@@ -115,7 +115,14 @@ export const getTargetFromTargetGroupsByWorkingDir = (
   return undefined;
 };
 
+/**
+ * Read a working directory's config file. A missing file means an empty
+ * config, so a working directory without settings of its own needs no file.
+ */
 export const readTargetConfig = (p: string): TargetConfig => {
+  if (!fs.existsSync(p)) {
+    return TargetConfig.parse({});
+  }
   return TargetConfig.parse(loadYaml(fs.readFileSync(p, "utf8")));
 };
 
