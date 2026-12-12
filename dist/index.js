@@ -161561,7 +161561,14 @@ const getTargetFromTargetGroupsByWorkingDir = (targetGroups, wd) => {
     }
     return undefined;
 };
+/**
+ * Read a working directory's config file. A missing file means an empty
+ * config, so a working directory without settings of its own needs no file.
+ */
 const readTargetConfig = (p) => {
+    if (!external_fs_.existsSync(p)) {
+        return types/* TargetConfig */.Sr.parse({});
+    }
     return types/* TargetConfig */.Sr.parse(loadYaml(external_fs_.readFileSync(p, "utf8")));
 };
 const getJobConfig = (config, isApply, jobType) => {
