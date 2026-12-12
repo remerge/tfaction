@@ -1,6 +1,7 @@
-// plan_storage.ts: Store the Terraform plan file in S3 with access control
-// instead of GitHub Artifacts, and describe where it is stored via a small
-// metadata file (uploaded to GitHub Artifacts) that apply and plan-label read.
+// plan_storage.ts: Store the Terraform plan file in S3 or Google Cloud Storage
+// with access control instead of GitHub Artifacts, and describe where it is
+// stored via a small metadata file (uploaded to GitHub Artifacts) that apply
+// and plan-label read.
 
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -13,8 +14,9 @@ import {
   PutObjectCommand,
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
+import { Storage } from "@google-cloud/storage";
 
-// File name of the plan binary stored in S3.
+// File name of the plan binary stored in S3 or GCS.
 const planFileName = "plan.out";
 
 // Local file name of the metadata file inside its artifact.
@@ -27,7 +29,7 @@ export const metaArtifactName = (target: string): string =>
 // Prefix of the metadata artifact name, used to filter artifacts.
 export const metaArtifactNamePrefix = "terraform_plan_meta_";
 
-// A file stored in S3: its full object key and its SHA-256 (for tamper
+// A file stored in S3 or GCS: its full object key (the object name in GCS) and its SHA-256 (for tamper
 // detection). The plan binary is identified by the key's basename (plan.out),
 // so more files can be added later without a discriminator field.
 const PlanFile = z.object({
@@ -42,7 +44,7 @@ export type PlanFile = z.infer<typeof PlanFile>;
 // result (for skipping dismissing approvals if the plan result is unchanged).
 // All of these are non-sensitive.
 export const PlanMeta = z.object({
-  storage: z.enum(["s3", "github-artifacts"]),
+  storage: z.enum(["s3", "gcs", "github-artifacts"]),
   bucket: z.string().optional(),
   files: PlanFile.array().optional(),
   summary: z.enum(["no-op", "update", "create", "delete"]),
@@ -77,7 +79,7 @@ export const buildKeyPrefix = (
   return `${base}${runId}/${attempt}/${target}/`;
 };
 
-export type UploadPlanToS3Params = {
+export type UploadPlanParams = {
   bucket: string;
   keyPrefix?: string;
   runId: string;
@@ -87,7 +89,7 @@ export type UploadPlanToS3Params = {
 
 // Upload the plan file to S3 and return its object key and hash.
 export const uploadPlanToS3 = async (
-  params: UploadPlanToS3Params,
+  params: UploadPlanParams,
   planBinaryPath: string,
 ): Promise<PlanFile> => {
   const s3 = new S3Client({});
@@ -127,6 +129,41 @@ export const downloadPlanFromS3 = async (
   const bytes = await res.Body.transformToByteArray();
   const filePath = path.join(dest, path.basename(key));
   fs.writeFileSync(filePath, Buffer.from(bytes));
+  return filePath;
+};
+
+// Upload the plan file to GCS and return its object name and hash.
+// Credentials come from Application Default Credentials, for example those
+// that google-github-actions/auth sets up.
+export const uploadPlanToGCS = async (
+  params: UploadPlanParams,
+  planBinaryPath: string,
+): Promise<PlanFile> => {
+  const key = `${buildKeyPrefix(
+    params.keyPrefix,
+    params.runId,
+    params.attempt,
+    params.target,
+  )}${planFileName}`;
+  await new Storage()
+    .bucket(params.bucket)
+    .file(key)
+    .save(fs.readFileSync(planBinaryPath), { resumable: false });
+  return { key, hash: sha256File(planBinaryPath) };
+};
+
+// Download a file from GCS to dest (named by the object name's basename) and
+// return its path.
+export const downloadPlanFromGCS = async (
+  bucket: string,
+  key: string,
+  dest: string,
+): Promise<string> => {
+  const filePath = path.join(dest, path.basename(key));
+  await new Storage()
+    .bucket(bucket)
+    .file(key)
+    .download({ destination: filePath });
   return filePath;
 };
 

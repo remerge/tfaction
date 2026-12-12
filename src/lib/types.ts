@@ -127,6 +127,14 @@ const PlanFileS3 = z.object({
 });
 export type PlanFileS3 = z.infer<typeof PlanFileS3>;
 
+// Store the plan file in Google Cloud Storage with access control instead of
+// GitHub Artifacts. The object name follows the same layout as plan_file_s3.
+const PlanFileGCS = z.object({
+  bucket: z.string(),
+  key_prefix: z.string().optional(),
+});
+export type PlanFileGCS = z.infer<typeof PlanFileGCS>;
+
 // Don't dismiss approvals if the plan result is the same as the previous plan.
 // Enabled by default.
 // The plan result is compared by a one-way hash stored in the plan metadata.
@@ -169,6 +177,7 @@ const TargetGroup = z.object({
     .optional(),
   available_providers: AvailableProvider.array().optional(),
   plan_file_s3: PlanFileS3.optional(),
+  plan_file_gcs: PlanFileGCS.optional(),
 });
 export type TargetGroup = z.infer<typeof TargetGroup>;
 
@@ -196,6 +205,7 @@ export const TargetConfig = z.object({
   terraform_docs: TerraformDocsConfig.optional(),
   conftest: ConftestConfig.optional(),
   plan_file_s3: PlanFileS3.optional(),
+  plan_file_gcs: PlanFileGCS.optional(),
 });
 export type TargetConfig = z.infer<typeof TargetConfig>;
 
@@ -254,6 +264,7 @@ export const RawConfig = z.object({
   label_prefixes: LabelPrefixes.default(labelPrefixesDefaults),
   plan_workflow_name: z.string(),
   plan_file_s3: PlanFileS3.optional(),
+  plan_file_gcs: PlanFileGCS.optional(),
   auto_apps: z
     .object({
       logins: z.string().array().default(["renovate[bot]", "dependabot[bot]"]),

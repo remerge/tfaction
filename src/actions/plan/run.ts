@@ -74,6 +74,7 @@ type Inputs = {
   secrets?: Record<string, string>;
   stepSummaryPath?: string;
   planFileS3?: types.PlanFileS3;
+  planFileGCS?: types.PlanFileGCS;
 };
 
 export type RunInputs = {
@@ -829,10 +830,11 @@ export const runTerraformPlan = async (
   core.setOutput("plan_json", tempPlanJson);
 
   // Upload the plan file and a self-describing metadata file.
-  // When plan_file_s3 is set, the plan file is stored in S3 (only the metadata
-  // file goes to GitHub Artifacts); otherwise the plan file is uploaded to
-  // GitHub Artifacts as before. Restricting access to the bucket is the user's
-  // responsibility (see the plan-file-s3 docs). The metadata file records where
+  // When plan_file_s3 or plan_file_gcs is set, the plan file is stored in S3
+  // or GCS (only the metadata file goes to GitHub Artifacts); otherwise the
+  // plan file is uploaded to GitHub Artifacts as before. Restricting access to
+  // the bucket is the user's responsibility (see the plan-file-s3 and
+  // plan-file-gcs docs). The metadata file records where
   // the plan file is stored, so apply resolves the location from it without
   // looking at its own config.
   core.startGroup("upload plan artifacts");
@@ -854,6 +856,24 @@ export const runTerraformPlan = async (
     meta = {
       storage: "s3",
       bucket: inputs.planFileS3.bucket,
+      files: [planFile],
+      summary,
+      plan_hash: storedPlanHash,
+    };
+  } else if (inputs.planFileGCS) {
+    const planFile = await planStorage.uploadPlanToGCS(
+      {
+        bucket: inputs.planFileGCS.bucket,
+        keyPrefix: inputs.planFileGCS.key_prefix,
+        runId: env.all.GITHUB_RUN_ID,
+        attempt: env.all.GITHUB_RUN_ATTEMPT,
+        target: inputs.target,
+      },
+      tempPlanBinary,
+    );
+    meta = {
+      storage: "gcs",
+      bucket: inputs.planFileGCS.bucket,
       files: [planFile],
       summary,
       plan_hash: storedPlanHash,
@@ -951,6 +971,7 @@ export const main = async (
     secrets: runInputs.secrets,
     stepSummaryPath: runInputs.stepSummaryPath,
     planFileS3: targetConfig.plan_file_s3,
+    planFileGCS: targetConfig.plan_file_gcs,
   };
 
   const jobType = runInputs.jobType;

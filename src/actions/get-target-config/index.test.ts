@@ -1169,3 +1169,55 @@ test("plan_file_s3 falls back to the root config", async () => {
   );
   expect(targetConfig.plan_file_s3).toStrictEqual({ bucket: "root-bucket" });
 });
+
+test("plan_file_gcs falls back to the root config", async () => {
+  const targetConfig = await getTargetConfig(
+    {
+      target: "tests/aws/foo/dev",
+      workingDir: "tests/aws/foo/dev",
+      isApply: false,
+      jobType: "terraform",
+    },
+    await lib.applyConfigDefaults(
+      {
+        plan_workflow_name: "plan.yaml",
+        plan_file_gcs: { bucket: "root-bucket" },
+        target_groups: [
+          {
+            working_directory: "tests/aws/**",
+          },
+        ],
+      },
+      "tests/tfaction-root.yaml",
+      "",
+    ),
+  );
+  expect(targetConfig.plan_file_gcs).toStrictEqual({ bucket: "root-bucket" });
+});
+
+test("plan_file_s3 and plan_file_gcs can't both be set", async () => {
+  await expect(
+    getTargetConfig(
+      {
+        target: "tests/aws/foo/dev",
+        workingDir: "tests/aws/foo/dev",
+        isApply: false,
+        jobType: "terraform",
+      },
+      await lib.applyConfigDefaults(
+        {
+          plan_workflow_name: "plan.yaml",
+          plan_file_s3: { bucket: "s3-bucket" },
+          target_groups: [
+            {
+              working_directory: "tests/aws/**",
+              plan_file_gcs: { bucket: "gcs-bucket" },
+            },
+          ],
+        },
+        "tests/tfaction-root.yaml",
+        "",
+      ),
+    ),
+  ).rejects.toThrow("plan_file_s3 and plan_file_gcs can't both be set");
+});
