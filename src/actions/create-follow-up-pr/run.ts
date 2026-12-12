@@ -13,6 +13,7 @@ import { getTargetConfig, TargetConfig } from "../get-target-config";
 import { post } from "../../comment";
 
 export const PRData = z.object({
+  title: z.string().nullish(),
   body: z.string().nullable(),
   assignees: z.array(
     z.object({
@@ -180,6 +181,7 @@ Please write the description of this pull request below.
     pr_number: prNumber,
     mentions: mentions,
     original_pr_body: "",
+    original_pr_title: "",
   };
 
   if (tempDir) {
@@ -204,6 +206,7 @@ ${prData.body}
 </details>
 `;
         vars.original_pr_body = prData.body || "";
+        vars.original_pr_title = prData.title || "";
       } catch (error) {
         console.error("Failed to read or parse pr.json:", error);
       }
@@ -212,7 +215,9 @@ ${prData.body}
 
   const prTitle = cfg?.follow_up_pr?.pull_request?.title
     ? Handlebars.compile(cfg?.follow_up_pr?.pull_request?.title)(vars)
-    : `chore(${target}): follow up #${prNumber}`;
+    : vars.original_pr_title
+      ? `${vars.original_pr_title} (follow-up #${prNumber})`
+      : `chore(${target}): follow up #${prNumber}`;
 
   const prBody = cfg?.follow_up_pr?.pull_request?.body
     ? Handlebars.compile(cfg?.follow_up_pr?.pull_request?.body)(vars)
