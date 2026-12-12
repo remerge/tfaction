@@ -149718,11 +149718,10 @@ const listComments = async (octokit, owner, repo, prNumber) => {
 /* harmony export */   pF: () => (/* binding */ runURL),
 /* harmony export */   yx: () => (/* binding */ TFACTION_SKIP_TERRAFORM)
 /* harmony export */ });
-/* unused harmony export record */
-// env.ts responsibility: Read tfaction-specific environment variables from process.env
-// - Centralizes environment variable dependencies
-// - Prevents typos in environment variable names by avoiding direct process.env references elsewhere
-// - env.ts MUST NOT depend on other modules
+/* unused harmony exports record, defaultConfigPath */
+/* harmony import */ var fs__WEBPACK_IMPORTED_MODULE_0__ = __nccwpck_require__(79896);
+/* harmony import */ var fs__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__nccwpck_require__.n(fs__WEBPACK_IMPORTED_MODULE_0__);
+
 /**
  * Type of keys of env.all and env.record is union, so typo is prevented.
  * Usage:
@@ -149795,7 +149794,14 @@ const GITHUB_SERVER_URL = all.GITHUB_SERVER_URL || "https://github.com";
 const GITHUB_WORKSPACE = all.GITHUB_WORKSPACE || process.cwd();
 // tfaction (special logic)
 const TFACTION_SKIP_TERRAFORM = all.TFACTION_SKIP_TERRAFORM === "true";
-const TFACTION_CONFIG = all.TFACTION_CONFIG || "tfaction-root.yaml";
+/**
+ * The root config when TFACTION_CONFIG is not set: .github/tfaction.yaml, or
+ * tfaction-root.yaml in repositories that still keep it there.
+ */
+const defaultConfigPath = (exists = fs__WEBPACK_IMPORTED_MODULE_0__.existsSync) => exists(".github/tfaction.yaml")
+    ? ".github/tfaction.yaml"
+    : "tfaction-root.yaml";
+const TFACTION_CONFIG = all.TFACTION_CONFIG || defaultConfigPath();
 const isApply = all.TFACTION_IS_APPLY === "true";
 const runURL = `${GITHUB_SERVER_URL}/${all.GITHUB_REPOSITORY}/actions/runs/${all.GITHUB_RUN_ID}`;
 
