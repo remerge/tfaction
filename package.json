@@ -19,6 +19,7 @@
     "@aws-sdk/client-secrets-manager": "3.1185.0",
     "@csm-actions/securefix-action": "npm:@jsr/csm-actions__securefix-action@^0.3.0",
     "@csm-actions/update-branch-action": "npm:@jsr/csm-actions__update-branch-action@^0.1.2",
+    "@google-cloud/storage": "9.0.0",
     "@marcbachmann/cel-js": "^8.0.0",
     "@octokit/auth-app": "^8.3.1",
     "@octokit/core": "^7.0.0",

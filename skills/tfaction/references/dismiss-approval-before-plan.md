@@ -35,7 +35,7 @@ dismiss_approval_before_plan:
 
 ### How the plan result is compared
 
-The plan action doesn't store or read the plan file or the plan JSON to compare plan results, so this works with [plan files in S3](plan-file-s3.md) where the plan workflow can't read the plan file.
+The plan action doesn't store or read the plan file or the plan JSON to compare plan results, so this works with plan files in [S3](plan-file-s3.md) or [GCS](plan-file-gcs.md) where the plan workflow can't read the plan file.
 Instead, it computes a one-way hash of the plan result and stores it in the plan metadata artifact (`terraform_plan_meta_<target>`).
 Then it compares the hash with the one in the metadata artifact of the latest previous workflow run of the target on the same head branch.
 

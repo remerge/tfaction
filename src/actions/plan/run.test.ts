@@ -99,6 +99,10 @@ vi.mock("../../lib/plan_storage", async () => {
       key: "tfaction_plan/1/1/aws/test/dev/plan.out",
       hash: "hash-xyz",
     }),
+    uploadPlanToGCS: vi.fn().mockResolvedValue({
+      key: "tfaction_plan/1/1/aws/test/dev/plan.out",
+      hash: "hash-xyz",
+    }),
     downloadPreviousPlanMeta: vi.fn(),
   };
 });
@@ -528,6 +532,38 @@ describe("runTerraformPlan", () => {
     expect(fs.writeFileSync).toHaveBeenCalledWith(
       expect.stringContaining("plan_meta.json"),
       expect.stringContaining('"storage":"s3"'),
+    );
+  });
+
+  it("uploads the plan file to GCS when plan_file_gcs is set", async () => {
+    mockExecutor.exec.mockResolvedValueOnce(0); // terraform plan
+    mockExecutor.getExecOutput.mockResolvedValueOnce({
+      exitCode: 0,
+      stdout: '{"resource_changes": []}',
+      stderr: "",
+    }); // terraform show
+
+    const planStorage = await import("../../lib/plan_storage");
+    const inputs = {
+      ...createBaseInputs(mockExecutor),
+      planFileGCS: { bucket: "my-bucket", key_prefix: "tfaction_plan/" },
+    };
+    await runTerraformPlan(inputs);
+
+    // The plan file is uploaded to GCS, not to GitHub Artifacts
+    expect(planStorage.uploadPlanToGCS).toHaveBeenCalled();
+    expect(core.setOutput).toHaveBeenCalledWith(
+      "plan_meta_artifact_name",
+      "terraform_plan_meta_aws__test__dev",
+    );
+    expect(core.setOutput).not.toHaveBeenCalledWith(
+      "plan_binary_artifact_name",
+      expect.anything(),
+    );
+    // The metadata records that the plan file is stored in GCS
+    expect(fs.writeFileSync).toHaveBeenCalledWith(
+      expect.stringContaining("plan_meta.json"),
+      expect.stringContaining('"storage":"gcs"'),
     );
   });
 

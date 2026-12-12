@@ -113,6 +113,9 @@ vi.mock("../../lib/plan_storage", async () => {
     downloadPlanFromS3: vi
       .fn()
       .mockResolvedValue("/tmp/tfaction-test/plan.out"),
+    downloadPlanFromGCS: vi
+      .fn()
+      .mockResolvedValue("/tmp/tfaction-test/plan.out"),
     sha256File: vi.fn().mockReturnValue("hash-abc"),
   };
 });
@@ -598,6 +601,59 @@ describe("main", () => {
       ]),
       expect.anything(),
     );
+  });
+
+  it("pulls the plan file from GCS and verifies its hash", async () => {
+    const { mockExecutor } = await setupMainMocks({
+      meta: {
+        storage: "gcs",
+        bucket: "my-bucket",
+        files: [
+          {
+            key: "tfaction_plan/1001/1/aws/dev/vpc/plan.out",
+            hash: "hash-abc",
+          },
+        ],
+        summary: "create",
+      },
+    });
+
+    await main();
+
+    const planStorage = await import("../../lib/plan_storage");
+    expect(planStorage.downloadPlanFromGCS).toHaveBeenCalledWith(
+      "my-bucket",
+      "tfaction_plan/1001/1/aws/dev/vpc/plan.out",
+      expect.any(String),
+    );
+    // apply runs against the plan file pulled from GCS
+    expect(mockExecutor.exec).toHaveBeenCalledWith(
+      "terraform",
+      expect.arrayContaining([
+        "apply",
+        "-auto-approve",
+        "/tmp/tfaction-test/plan.out",
+      ]),
+      expect.anything(),
+    );
+  });
+
+  it("throws when the GCS plan file hash does not match", async () => {
+    await setupMainMocks({
+      meta: {
+        storage: "gcs",
+        bucket: "my-bucket",
+        files: [
+          {
+            key: "tfaction_plan/1001/1/aws/dev/vpc/plan.out",
+            hash: "another-hash",
+          },
+        ],
+        summary: "create",
+      },
+    });
+
+    await expect(main()).rejects.toThrow("plan file hash mismatch");
   });
 
   it("throws when the S3 plan file hash does not match", async () => {

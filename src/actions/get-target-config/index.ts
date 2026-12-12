@@ -56,6 +56,7 @@ export interface TargetConfig {
 
   // Store the plan file in S3 instead of GitHub Artifacts
   plan_file_s3?: types.PlanFileS3;
+  plan_file_gcs?: types.PlanFileGCS;
 }
 
 export const getTargetConfig = async (
@@ -235,6 +236,15 @@ export const getTargetConfig = async (
       false;
     result.plan_file_s3 =
       wdConfig.plan_file_s3 ?? targetGroup.plan_file_s3 ?? config.plan_file_s3;
+    result.plan_file_gcs =
+      wdConfig.plan_file_gcs ??
+      targetGroup.plan_file_gcs ??
+      config.plan_file_gcs;
+    if (result.plan_file_s3 && result.plan_file_gcs) {
+      throw new Error(
+        `plan_file_s3 and plan_file_gcs can't both be set for the target ${target}`,
+      );
+    }
 
     // Collect envs
     const envMap = lib.setEnvs(
@@ -296,6 +306,7 @@ export const run = async (
       key !== "target" &&
       key !== "secretsConfig" &&
       key !== "plan_file_s3" &&
+      key !== "plan_file_gcs" &&
       value !== undefined
     ) {
       outputs.set(key, value);
