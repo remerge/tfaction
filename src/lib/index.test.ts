@@ -1,3 +1,6 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { describe, it, expect, afterEach } from "vitest";
 import {
   createWDTargetMap,
@@ -6,6 +9,7 @@ import {
   setOutputs,
   setEnvs,
   getJobType,
+  readTargetConfig,
 } from "./index";
 import { checkDriftDetectionEnabled } from "./drift";
 import type { TargetGroup, TargetConfig, Config, Replace } from "./types";
@@ -594,5 +598,19 @@ describe("getJobType", () => {
   it("throws when TFACTION_JOB_TYPE is invalid", () => {
     process.env.TFACTION_JOB_TYPE = "invalid";
     expect(() => getJobType()).toThrow();
+  });
+});
+
+describe("readTargetConfig", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tfaction-"));
+
+  it("returns an empty config when the file is missing", () => {
+    expect(readTargetConfig(path.join(dir, "missing.yaml"))).toEqual({});
+  });
+
+  it("reads the file when it exists", () => {
+    const p = path.join(dir, "tfaction.yaml");
+    fs.writeFileSync(p, "terraform_command: tofu\n");
+    expect(readTargetConfig(p)).toEqual({ terraform_command: "tofu" });
   });
 });
