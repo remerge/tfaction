@@ -8,6 +8,7 @@ export const main = async () => {
     newAppOctokit: input.newAppOctokit,
     actor: env.all.GITHUB_ACTOR,
     prAuthor: env.all.CI_INFO_PR_AUTHOR,
+    prHeadRef: env.all.CI_INFO_HEAD_REF,
     target: env.all.TFACTION_TARGET,
     workingDir: env.all.TFACTION_WORKING_DIR,
     isApply: env.isApply,

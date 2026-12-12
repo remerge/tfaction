@@ -117,17 +117,31 @@ export interface GeneratePRParamsInput {
   tempDir: string;
   actor: string;
   prAuthor: string;
+  /** The head branch of the pull request whose apply failed */
+  prHeadRef?: string;
   runURL: string;
 }
+
+/**
+ * The follow-up branch starts with the failed pull request's branch, so it
+ * keeps that branch's naming (a ticket key, for example) and passes branch
+ * name rules. A follow-up of a follow-up drops the earlier suffix.
+ */
+export const followUpBranchPrefix = (prHeadRef?: string): string => {
+  const base = (prHeadRef ?? "").replace(/-follow-up-\d+-.*$/, "");
+  return base ? `${base}-` : "";
+};
 
 export const generatePRParams = (
   cfg: types.Config,
   targetConfig: TargetConfig,
   input: GeneratePRParamsInput,
 ): PRParams => {
-  const { prNumber, target, tempDir, actor, prAuthor, runURL } = input;
+  const { prNumber, target, tempDir, actor, prAuthor, prHeadRef, runURL } =
+    input;
 
   const branch =
+    followUpBranchPrefix(prHeadRef) +
     `follow-up-${prNumber}-${target}-${new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "")}`.replaceAll(
       "/",
       "__",
@@ -329,6 +343,8 @@ export interface RunInput {
   newAppOctokit: NewAppOctokit;
   actor: string;
   prAuthor: string;
+  /** The head branch of the pull request whose apply failed */
+  prHeadRef?: string;
   target: string;
   /** A relative path from git root directory to working directory */
   workingDir: string;
@@ -346,6 +362,7 @@ export const run = async (input: RunInput): Promise<void> => {
     newAppOctokit,
     actor,
     prAuthor,
+    prHeadRef,
     target: envTarget,
     workingDir: envWorkingDir,
     isApply,
@@ -409,6 +426,7 @@ export const run = async (input: RunInput): Promise<void> => {
     tempDir,
     actor,
     prAuthor,
+    prHeadRef,
     runURL,
   });
 
