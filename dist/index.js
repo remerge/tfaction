@@ -217934,9 +217934,19 @@ const getOrCreateGroupLabel = async (params) => {
     }
     return groupLabel;
 };
+/**
+ * The follow-up branch starts with the failed pull request's branch, so it
+ * keeps that branch's naming (a ticket key, for example) and passes branch
+ * name rules. A follow-up of a follow-up drops the earlier suffix.
+ */
+const followUpBranchPrefix = (prHeadRef) => {
+    const base = (prHeadRef ?? "").replace(/-follow-up-\d+-.*$/, "");
+    return base ? `${base}-` : "";
+};
 const generatePRParams = (cfg, targetConfig, input) => {
-    const { prNumber, target, tempDir, actor, prAuthor, runURL } = input;
-    const branch = `follow-up-${prNumber}-${target}-${new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "")}`.replaceAll("/", "__");
+    const { prNumber, target, tempDir, actor, prAuthor, prHeadRef, runURL } = input;
+    const branch = followUpBranchPrefix(prHeadRef) +
+        `follow-up-${prNumber}-${target}-${new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "")}`.replaceAll("/", "__");
     const commitMessage = `chore: create a commit to open follow up pull request
 Follow up #${prNumber}
 ${runURL}`;
@@ -218075,7 +218085,7 @@ const postSkipCreateComment = async (params) => {
     lib_core.info("Posted skip-create-follow-up-pr comment");
 };
 const run_run = async (input) => {
-    const { githubToken, newAppOctokit, actor, prAuthor, target: envTarget, workingDir: envWorkingDir, isApply, prNumber, tempDir, repository, runURL, githubServerUrl, } = input;
+    const { githubToken, newAppOctokit, actor, prAuthor, prHeadRef, target: envTarget, workingDir: envWorkingDir, isApply, prNumber, tempDir, repository, runURL, githubServerUrl, } = input;
     const octokit = getOctokit(githubToken);
     const config = await getConfig();
     const skipCreatePr = config.skip_create_pr;
@@ -218113,6 +218123,7 @@ const run_run = async (input) => {
         tempDir,
         actor,
         prAuthor,
+        prHeadRef,
         runURL,
     });
     // Create failed-prs file
@@ -218187,6 +218198,7 @@ const create_follow_up_pr_main = async () => {
         newAppOctokit: input/* newAppOctokit */.x6,
         actor: env/* all */.Q7.GITHUB_ACTOR,
         prAuthor: env/* all */.Q7.CI_INFO_PR_AUTHOR,
+        prHeadRef: env/* all */.Q7.CI_INFO_HEAD_REF,
         target: env/* all */.Q7.TFACTION_TARGET,
         workingDir: env/* all */.Q7.TFACTION_WORKING_DIR,
         isApply: env/* isApply */.fA,
