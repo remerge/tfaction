@@ -56,6 +56,7 @@ import {
   escapeRegExp,
   getOrCreateGroupLabel,
   generatePRParams,
+  followUpBranchPrefix,
   createFailedPrsFile,
   postSkipCreateComment,
   run,
@@ -270,6 +271,16 @@ describe("generatePRParams", () => {
     );
   });
 
+  it("prefixes the branch name with the pull request's branch", () => {
+    const result = generatePRParams(defaultConfig, defaultTargetConfig, {
+      ...defaultInput,
+      prHeadRef: "no-ticket/fix-dns",
+    });
+    expect(result.branch).toMatch(
+      /^no-ticket\/fix-dns-follow-up-42-infra__env__prod-\d{8}T\d{6}$/,
+    );
+  });
+
   it("includes PR author and actor in assignees", () => {
     const result = generatePRParams(
       defaultConfig,
@@ -375,6 +386,25 @@ describe("generatePRParams", () => {
       expect.any(Error),
     );
     consoleErrorSpy.mockRestore();
+  });
+});
+
+describe("followUpBranchPrefix", () => {
+  it("is empty without a head branch", () => {
+    expect(followUpBranchPrefix(undefined)).toBe("");
+    expect(followUpBranchPrefix("")).toBe("");
+  });
+
+  it("appends a hyphen to the head branch", () => {
+    expect(followUpBranchPrefix("IT-123-change")).toBe("IT-123-change-");
+  });
+
+  it("drops the suffix of an earlier follow-up branch", () => {
+    expect(
+      followUpBranchPrefix(
+        "IT-123-change-follow-up-42-google-cloud-20261212T204559",
+      ),
+    ).toBe("IT-123-change-");
   });
 });
 
