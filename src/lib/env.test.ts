@@ -174,6 +174,16 @@ describe("env", () => {
       const env = await import("./env");
       expect(env.TFACTION_CONFIG).toBe("tfaction-root.yaml");
     });
+
+    it("defaults to .github/tfaction.yaml when it exists", async () => {
+      const env = await import("./env");
+      expect(env.defaultConfigPath(() => true)).toBe(".github/tfaction.yaml");
+    });
+
+    it("falls back to tfaction-root.yaml without .github/tfaction.yaml", async () => {
+      const env = await import("./env");
+      expect(env.defaultConfigPath(() => false)).toBe("tfaction-root.yaml");
+    });
   });
 
   describe("isApply", () => {

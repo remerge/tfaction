@@ -1,3 +1,4 @@
+import * as fs from "fs";
 // env.ts responsibility: Read tfaction-specific environment variables from process.env
 // - Centralizes environment variable dependencies
 // - Prevents typos in environment variable names by avoiding direct process.env references elsewhere
@@ -104,7 +105,17 @@ export const GITHUB_WORKSPACE = all.GITHUB_WORKSPACE || process.cwd();
 
 // tfaction (special logic)
 export const TFACTION_SKIP_TERRAFORM = all.TFACTION_SKIP_TERRAFORM === "true";
-export const TFACTION_CONFIG = all.TFACTION_CONFIG || "tfaction-root.yaml";
+/**
+ * The root config when TFACTION_CONFIG is not set: .github/tfaction.yaml, or
+ * tfaction-root.yaml in repositories that still keep it there.
+ */
+export const defaultConfigPath = (
+  exists: (p: string) => boolean = fs.existsSync,
+): string =>
+  exists(".github/tfaction.yaml")
+    ? ".github/tfaction.yaml"
+    : "tfaction-root.yaml";
+export const TFACTION_CONFIG = all.TFACTION_CONFIG || defaultConfigPath();
 
 export const isApply = all.TFACTION_IS_APPLY === "true";
 export const runURL = `${GITHUB_SERVER_URL}/${all.GITHUB_REPOSITORY}/actions/runs/${all.GITHUB_RUN_ID}`;
