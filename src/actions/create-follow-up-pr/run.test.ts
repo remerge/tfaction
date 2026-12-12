@@ -355,6 +355,47 @@ describe("generatePRParams", () => {
     expect(result.prBody).toContain("Original PR description");
   });
 
+  it("uses the original PR title from pr.json in the default title", () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(
+      JSON.stringify({
+        title: "IT-123: Change Things",
+        body: "Original PR body",
+        assignees: [],
+      }),
+    );
+
+    const result = generatePRParams(defaultConfig, defaultTargetConfig, {
+      ...defaultInput,
+      tempDir: "/tmp/test",
+    });
+
+    expect(result.prTitle).toBe("IT-123: Change Things (follow-up #42)");
+  });
+
+  it("offers the original PR title to the title template", () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(
+      JSON.stringify({
+        title: "IT-123: Change Things",
+        body: "",
+        assignees: [],
+      }),
+    );
+    const config = {
+      follow_up_pr: {
+        pull_request: { title: "Retry: {{original_pr_title}}" },
+      },
+    } as unknown as Parameters<typeof generatePRParams>[0];
+
+    const result = generatePRParams(config, defaultTargetConfig, {
+      ...defaultInput,
+      tempDir: "/tmp/test",
+    });
+
+    expect(result.prTitle).toBe("Retry: IT-123: Change Things");
+  });
+
   it("handles missing pr.json", () => {
     vi.mocked(fs.existsSync).mockReturnValue(false);
 

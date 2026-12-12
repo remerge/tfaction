@@ -217881,6 +217881,7 @@ const post = async (inputs) => {
 
 
 const PRData = schemas/* object */.Ikc({
+    title: schemas/* string */.YjP().nullish(),
     body: schemas/* string */.YjP().nullable(),
     assignees: schemas/* array */.YOg(schemas/* object */.Ikc({
         login: schemas/* string */.YjP(),
@@ -217977,6 +217978,7 @@ Please write the description of this pull request below.
         pr_number: prNumber,
         mentions: mentions,
         original_pr_body: "",
+        original_pr_title: "",
     };
     if (tempDir) {
         const prJsonPath = `${tempDir}/pr.json`;
@@ -218000,6 +218002,7 @@ ${prData.body}
 </details>
 `;
                 vars.original_pr_body = prData.body || "";
+                vars.original_pr_title = prData.title || "";
             }
             catch (error) {
                 console.error("Failed to read or parse pr.json:", error);
@@ -218008,7 +218011,9 @@ ${prData.body}
     }
     const prTitle = cfg?.follow_up_pr?.pull_request?.title
         ? handlebars_lib_default().compile(cfg?.follow_up_pr?.pull_request?.title)(vars)
-        : `chore(${target}): follow up #${prNumber}`;
+        : vars.original_pr_title
+            ? `${vars.original_pr_title} (follow-up #${prNumber})`
+            : `chore(${target}): follow up #${prNumber}`;
     const prBody = cfg?.follow_up_pr?.pull_request?.body
         ? handlebars_lib_default().compile(cfg?.follow_up_pr?.pull_request?.body)(vars)
         : defaultPRBody;
