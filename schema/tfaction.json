@@ -721,6 +721,20 @@
       "required": [
         "bucket"
       ]
+    },
+    "plan_file_gcs": {
+      "type": "object",
+      "properties": {
+        "bucket": {
+          "type": "string"
+        },
+        "key_prefix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bucket"
+      ]
     }
   }
 }

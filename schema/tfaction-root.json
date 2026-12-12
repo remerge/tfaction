@@ -209,6 +209,20 @@
         "bucket"
       ]
     },
+    "plan_file_gcs": {
+      "type": "object",
+      "properties": {
+        "bucket": {
+          "type": "string"
+        },
+        "key_prefix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bucket"
+      ]
+    },
     "auto_apps": {
       "default": {
         "logins": [
@@ -1236,6 +1250,20 @@
             }
           },
           "plan_file_s3": {
+            "type": "object",
+            "properties": {
+              "bucket": {
+                "type": "string"
+              },
+              "key_prefix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bucket"
+            ]
+          },
+          "plan_file_gcs": {
             "type": "object",
             "properties": {
               "bucket": {
