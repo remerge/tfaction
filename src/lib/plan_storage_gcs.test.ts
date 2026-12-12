@@ -2,18 +2,46 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { downloadPlanFromGCS, uploadPlanToGCS } from "./plan_storage";
+import {
+  downloadPlanFromGCS,
+  newGCSClient,
+  uploadPlanToGCS,
+} from "./plan_storage";
 
 const save = vi.fn();
 const download = vi.fn();
 const file = vi.fn(() => ({ save, download }));
 const bucket = vi.fn(() => ({ file }));
+const storageOptions: unknown[] = [];
 
 vi.mock("@google-cloud/storage", () => ({
   Storage: class MockStorage {
     bucket = bucket;
+    constructor(options: unknown) {
+      storageOptions.push(options);
+    }
   },
 }));
+
+describe("newGCSClient", () => {
+  beforeEach(() => {
+    storageOptions.length = 0;
+    vi.unstubAllEnvs();
+  });
+
+  it("passes a placeholder project ID so the client doesn't look one up", () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "");
+    vi.stubEnv("GCLOUD_PROJECT", "");
+    newGCSClient();
+    expect(storageOptions).toStrictEqual([{ projectId: "_" }]);
+  });
+
+  it("uses GOOGLE_CLOUD_PROJECT when it is set", () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "my-project");
+    newGCSClient();
+    expect(storageOptions).toStrictEqual([{ projectId: "my-project" }]);
+  });
+});
 
 describe("uploadPlanToGCS", () => {
   beforeEach(() => {
