@@ -243731,12 +243731,22 @@ const downloadPlanFromS3 = async (bucket, key, dest) => {
     external_fs_.writeFileSync(filePath, Buffer.from(bytes));
     return filePath;
 };
+// Object reads and writes don't need a project, but @google-cloud/storage
+// resolves one before every request. With Workload Identity Federation
+// credentials (google-github-actions/auth without a service account) that
+// lookup asks Cloud Resource Manager for the identity pool's project, which
+// the workflow usually may not read, and every request fails with "The caller
+// does not have permission". Pass a project ID so it isn't looked up: the
+// configured one, or "_", which the GCS API accepts as "any project".
+const newGCSClient = () => new Storage({
+    projectId: process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || "_",
+});
 // Upload the plan file to GCS and return its object name and hash.
 // Credentials come from Application Default Credentials, for example those
 // that google-github-actions/auth sets up.
 const uploadPlanToGCS = async (params, planBinaryPath) => {
     const key = `${buildKeyPrefix(params.keyPrefix, params.runId, params.attempt, params.target)}${planFileName}`;
-    await new Storage()
+    await newGCSClient()
         .bucket(params.bucket)
         .file(key)
         .save(external_fs_.readFileSync(planBinaryPath), { resumable: false });
@@ -243746,7 +243756,7 @@ const uploadPlanToGCS = async (params, planBinaryPath) => {
 // return its path.
 const downloadPlanFromGCS = async (bucket, key, dest) => {
     const filePath = external_path_.join(dest, external_path_.basename(key));
-    await new Storage()
+    await newGCSClient()
         .bucket(bucket)
         .file(key)
         .download({ destination: filePath });
