@@ -161548,6 +161548,20 @@ const getConfig = async () => {
  * @returns a map of working directory to target name
  */
 /**
+ * Add the repository root to the working directory config files when a target
+ * group matches "." (the default target groups do), so the root needs no
+ * tfaction.yaml of its own. A root file that exists is kept as it is.
+ */
+const withRootWorkingDir = (files, workingDirectoryFile, targetGroups) => {
+    if (files.includes(workingDirectoryFile)) {
+        return files;
+    }
+    if (!targetGroups.some((tg) => minimatch(".", tg.working_directory))) {
+        return files;
+    }
+    return [...files, workingDirectoryFile];
+};
+/**
  * The target name of a working directory: replace_target applied to the path,
  * and the repository's name for the root (".") unless a pattern renamed it.
  */
@@ -161688,7 +161702,7 @@ const getTargetGroup = async (config, target, workingDir) => {
     const configDir = external_path_.dirname(config.config_path);
     const gitRootDir = await getRootDir(configDir);
     const wds = [];
-    const rootFiles = await listWorkingDirFiles(gitRootDir, config.working_directory_file);
+    const rootFiles = withRootWorkingDir(await listWorkingDirFiles(gitRootDir, config.working_directory_file), config.working_directory_file, config.target_groups);
     const moduleFiles = await listWorkingDirFiles(gitRootDir, config.module_file);
     const files = [...rootFiles, ...moduleFiles];
     for (const file of files) {
@@ -226601,7 +226615,7 @@ const getTargetByWorkingDirectory = (workingDirectoryPath, config) => {
 };
 // List targets with runs_on
 const listTargets = async (config) => {
-    const files = await listWorkingDirFiles(config.git_root_dir, config.working_directory_file);
+    const files = withRootWorkingDir(await listWorkingDirFiles(config.git_root_dir, config.working_directory_file), config.working_directory_file, config.target_groups);
     const targets = new Map();
     const pwd = env/* GITHUB_WORKSPACE */.Sm;
     for (const file of files) {
@@ -227139,7 +227153,7 @@ const handleLabels = (labels, isApply, targetWDMap, labelPrefixes, targetGroups,
 };
 const list_targets_with_changed_files_main = async (executor, pr) => {
     const cfg = await getConfig();
-    const rootConfigFiles = await listWorkingDirFiles(cfg.git_root_dir, cfg.working_directory_file);
+    const rootConfigFiles = withRootWorkingDir(await listWorkingDirFiles(cfg.git_root_dir, cfg.working_directory_file), cfg.working_directory_file, cfg.target_groups);
     const moduleConfigFiles = await listWorkingDirFiles(cfg.git_root_dir, cfg.module_file);
     const configFiles = [...rootConfigFiles, ...moduleConfigFiles];
     // Identify module working dirs from moduleConfigFiles (no YAML parsing needed)
@@ -227582,7 +227596,7 @@ const create_drift_issues_run_run = async (input, ghToken, deps = defaultDepende
         return undefined;
     }
     const workingDirectoryFile = config.working_directory_file;
-    const files = await deps.listWorkingDirFiles(config.git_root_dir, workingDirectoryFile);
+    const files = withRootWorkingDir(await deps.listWorkingDirFiles(config.git_root_dir, workingDirectoryFile), workingDirectoryFile, config.target_groups);
     const dirs = files.map((file) => external_path_.dirname(file));
     // map working directories and targets
     const m = createWDTargetMap(dirs, config.target_groups, config.replace_target);
