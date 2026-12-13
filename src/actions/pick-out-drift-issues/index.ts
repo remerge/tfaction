@@ -73,9 +73,13 @@ const getTargetByWorkingDirectory = (
 const listTargets = async (
   config: types.Config,
 ): Promise<Map<string, string>> => {
-  const files = await git.listWorkingDirFiles(
-    config.git_root_dir,
+  const files = lib.withRootWorkingDir(
+    await git.listWorkingDirFiles(
+      config.git_root_dir,
+      config.working_directory_file,
+    ),
     config.working_directory_file,
+    config.target_groups,
   );
 
   const targets = new Map<string, string>();

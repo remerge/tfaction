@@ -506,9 +506,10 @@ const handleLabels = (
 export const main = async (executor: aqua.Executor, pr: ciInfo.Result) => {
   const cfg = await lib.getConfig();
 
-  const rootConfigFiles = await git.listWorkingDirFiles(
-    cfg.git_root_dir,
+  const rootConfigFiles = lib.withRootWorkingDir(
+    await git.listWorkingDirFiles(cfg.git_root_dir, cfg.working_directory_file),
     cfg.working_directory_file,
+    cfg.target_groups,
   );
   const moduleConfigFiles = await git.listWorkingDirFiles(
     cfg.git_root_dir,

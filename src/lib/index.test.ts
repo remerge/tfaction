@@ -4,6 +4,7 @@ import * as path from "path";
 import { describe, it, expect, afterEach } from "vitest";
 import {
   targetName,
+  withRootWorkingDir,
   createWDTargetMap,
   getTargetFromTargetGroupsByWorkingDir,
   getJobConfig,
@@ -650,5 +651,29 @@ describe("RawConfig defaults", () => {
       { working_directory: "**" },
     ]);
     expect(cfg.terraform_command).toBe("terraform");
+  });
+});
+
+describe("withRootWorkingDir", () => {
+  const defaults = [{ working_directory: "." }, { working_directory: "**" }];
+
+  it("adds the root when a target group matches it", () => {
+    expect(
+      withRootWorkingDir(["config/tfaction.yaml"], "tfaction.yaml", defaults),
+    ).toEqual(["config/tfaction.yaml", "tfaction.yaml"]);
+  });
+
+  it("keeps an existing root file once", () => {
+    expect(
+      withRootWorkingDir(["tfaction.yaml"], "tfaction.yaml", defaults),
+    ).toEqual(["tfaction.yaml"]);
+  });
+
+  it("leaves repositories whose target groups skip the root alone", () => {
+    expect(
+      withRootWorkingDir(["aws/dev/tfaction.yaml"], "tfaction.yaml", [
+        { working_directory: "aws/**" },
+      ]),
+    ).toEqual(["aws/dev/tfaction.yaml"]);
   });
 });

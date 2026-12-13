@@ -78,6 +78,25 @@ export const getConfig = async (): Promise<Config> => {
  * @returns a map of working directory to target name
  */
 /**
+ * Add the repository root to the working directory config files when a target
+ * group matches "." (the default target groups do), so the root needs no
+ * tfaction.yaml of its own. A root file that exists is kept as it is.
+ */
+export const withRootWorkingDir = (
+  files: string[],
+  workingDirectoryFile: string,
+  targetGroups: TargetGroup[],
+): string[] => {
+  if (files.includes(workingDirectoryFile)) {
+    return files;
+  }
+  if (!targetGroups.some((tg) => minimatch(".", tg.working_directory))) {
+    return files;
+  }
+  return [...files, workingDirectoryFile];
+};
+
+/**
  * The target name of a working directory: replace_target applied to the path,
  * and the repository's name for the root (".") unless a pattern renamed it.
  */
@@ -287,9 +306,10 @@ export const getTargetGroup = async (
   const gitRootDir = await getGitRootDir(configDir);
 
   const wds: string[] = [];
-  const rootFiles = await listWorkingDirFiles(
-    gitRootDir,
+  const rootFiles = withRootWorkingDir(
+    await listWorkingDirFiles(gitRootDir, config.working_directory_file),
     config.working_directory_file,
+    config.target_groups,
   );
   const moduleFiles = await listWorkingDirFiles(gitRootDir, config.module_file);
   const files = [...rootFiles, ...moduleFiles];
