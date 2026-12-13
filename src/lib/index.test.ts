@@ -3,6 +3,8 @@ import * as os from "os";
 import * as path from "path";
 import { describe, it, expect, afterEach } from "vitest";
 import {
+  targetName,
+  withRootWorkingDir,
   createWDTargetMap,
   getTargetFromTargetGroupsByWorkingDir,
   getJobConfig,
@@ -13,6 +15,7 @@ import {
 } from "./index";
 import { checkDriftDetectionEnabled } from "./drift";
 import type { TargetGroup, TargetConfig, Config, Replace } from "./types";
+import { RawConfig } from "./types";
 
 describe("createWDTargetMap", () => {
   it("returns map with target equal to working_dir when no replace_target", () => {
@@ -612,5 +615,65 @@ describe("readTargetConfig", () => {
     const p = path.join(dir, "tfaction.yaml");
     fs.writeFileSync(p, "terraform_command: tofu\n");
     expect(readTargetConfig(p)).toEqual({ terraform_command: "tofu" });
+  });
+});
+
+describe("targetName", () => {
+  it("names the root after the repository", () => {
+    expect(targetName(".", undefined, "remerge/vault")).toBe("vault");
+  });
+
+  it("keeps a nested working directory", () => {
+    expect(targetName("config", undefined, "remerge/vault")).toBe("config");
+  });
+
+  it("lets replace_target rename the root", () => {
+    expect(
+      targetName(
+        ".",
+        { patterns: [{ regexp: "^\\.$", replace: "infra" }] },
+        "remerge/vault",
+      ),
+    ).toBe("infra");
+  });
+
+  it("keeps the root without a repository", () => {
+    expect(targetName(".", undefined, undefined)).toBe(".");
+  });
+});
+
+describe("RawConfig defaults", () => {
+  it("fills in the workflow, target groups and terraform command", () => {
+    const cfg = RawConfig.parse({});
+    expect(cfg.plan_workflow_name).toBe("terraform-plan.yaml");
+    expect(cfg.target_groups).toEqual([
+      { working_directory: "." },
+      { working_directory: "**" },
+    ]);
+    expect(cfg.terraform_command).toBe("terraform");
+  });
+});
+
+describe("withRootWorkingDir", () => {
+  const defaults = [{ working_directory: "." }, { working_directory: "**" }];
+
+  it("adds the root when a target group matches it", () => {
+    expect(
+      withRootWorkingDir(["config/tfaction.yaml"], "tfaction.yaml", defaults),
+    ).toEqual(["config/tfaction.yaml", "tfaction.yaml"]);
+  });
+
+  it("keeps an existing root file once", () => {
+    expect(
+      withRootWorkingDir(["tfaction.yaml"], "tfaction.yaml", defaults),
+    ).toEqual(["tfaction.yaml"]);
+  });
+
+  it("leaves repositories whose target groups skip the root alone", () => {
+    expect(
+      withRootWorkingDir(["aws/dev/tfaction.yaml"], "tfaction.yaml", [
+        { working_directory: "aws/**" },
+      ]),
+    ).toEqual(["aws/dev/tfaction.yaml"]);
   });
 });

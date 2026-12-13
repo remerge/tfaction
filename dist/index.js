@@ -153439,7 +153439,7 @@ const RawConfig = zod__WEBPACK_IMPORTED_MODULE_0__/* .object */ .Ikc({
         .optional(),
     env: zod__WEBPACK_IMPORTED_MODULE_0__/* .record */ .g1P(zod__WEBPACK_IMPORTED_MODULE_0__/* .string */ .YjP(), zod__WEBPACK_IMPORTED_MODULE_0__/* .string */ .YjP()).optional(),
     label_prefixes: LabelPrefixes.default(labelPrefixesDefaults),
-    plan_workflow_name: zod__WEBPACK_IMPORTED_MODULE_0__/* .string */ .YjP(),
+    plan_workflow_name: zod__WEBPACK_IMPORTED_MODULE_0__/* .string */ .YjP().default("terraform-plan.yaml"),
     plan_file_s3: PlanFileS3.optional(),
     plan_file_gcs: PlanFileGCS.optional(),
     auto_apps: zod__WEBPACK_IMPORTED_MODULE_0__/* .object */ .Ikc({
@@ -153495,7 +153495,11 @@ const RawConfig = zod__WEBPACK_IMPORTED_MODULE_0__/* .object */ .Ikc({
     skip_create_pr: zod__WEBPACK_IMPORTED_MODULE_0__/* .boolean */ .zMY().default(false),
     labels: TargetLabelRule.array().optional(),
     available_providers: AvailableProvider.array().optional(),
-    target_groups: TargetGroup.array(),
+    // The repository root and every directory with a tfaction.yaml.
+    target_groups: TargetGroup.array().default([
+        { working_directory: "." },
+        { working_directory: "**" },
+    ]),
     tflint: TflintConfig.default(tflintDefaults),
     trivy: TrivyConfig.default(trivyDefaults),
     terraform_docs: TerraformDocsConfig.optional(),
@@ -157741,19 +157745,23 @@ const hasFileChangedPorcelain = async (file, cwd) => {
 /**
  * List all files matching the pattern in the git repository.
  * List files by git ls-files.
+ *
+ * A file at the root of the repository counts too, so the root can be a
+ * working directory next to nested ones. Files under .github/ never mark a
+ * working directory: .github/tfaction.yaml is the root config.
  * @param gitRootDir - Absolute path to the git root directory
  * @param fileName - File name pattern to search for
  * @returns Relative file paths from git_root_dir
  */
 const listWorkingDirFiles = async (gitRootDir, fileName) => {
-    const result = await lib_exec/* getExecOutput */.H("git", ["ls-files", `*/${fileName}`], {
+    const result = await lib_exec/* getExecOutput */.H("git", ["ls-files", fileName, `*/${fileName}`], {
         ignoreReturnCode: true,
         silent: true,
         cwd: gitRootDir,
     });
     const arr = [];
     for (const line of result.stdout.split("\n").map((l) => l.trim())) {
-        if (line === "") {
+        if (line === "" || line.startsWith(".github/")) {
             continue;
         }
         arr.push(line);
@@ -161527,7 +161535,10 @@ const applyConfigDefaults = async (raw, configPath, workspace) => {
 const getConfig = async () => {
     const configPath = env/* TFACTION_CONFIG */.cr;
     const workspace = env/* GITHUB_WORKSPACE */.Sm;
-    const raw = types/* RawConfig */.db.parse(loadYaml(external_fs_.readFileSync(configPath, "utf8")));
+    // Without a root config every setting takes its default.
+    const raw = types/* RawConfig */.db.parse(external_fs_.existsSync(configPath)
+        ? (loadYaml(external_fs_.readFileSync(configPath, "utf8")) ?? {})
+        : {});
     return await applyConfigDefaults(raw, configPath, workspace);
 };
 /**
@@ -161536,6 +161547,34 @@ const getConfig = async () => {
  * @param config
  * @returns a map of working directory to target name
  */
+/**
+ * Add the repository root to the working directory config files when a target
+ * group matches "." (the default target groups do), so the root needs no
+ * tfaction.yaml of its own. A root file that exists is kept as it is.
+ */
+const withRootWorkingDir = (files, workingDirectoryFile, targetGroups) => {
+    if (files.includes(workingDirectoryFile)) {
+        return files;
+    }
+    if (!targetGroups.some((tg) => minimatch(".", tg.working_directory))) {
+        return files;
+    }
+    return [...files, workingDirectoryFile];
+};
+/**
+ * The target name of a working directory: replace_target applied to the path,
+ * and the repository's name for the root (".") unless a pattern renamed it.
+ */
+const targetName = (wd, replaceTarget, repository = env/* all */.Q7.GITHUB_REPOSITORY) => {
+    let target = wd;
+    for (const pattern of replaceTarget?.patterns ?? []) {
+        target = target.replace(new RegExp(pattern.regexp, pattern.flags), pattern.replace);
+    }
+    if (target === "." && repository) {
+        return repository.split("/").pop() || target;
+    }
+    return target;
+};
 const createWDTargetMap = (wds, targetGroups, replaceTarget) => {
     const m = new Map();
     for (const wd of wds) {
@@ -161544,9 +161583,7 @@ const createWDTargetMap = (wds, targetGroups, replaceTarget) => {
             if (!minimatch(wd, tg.working_directory)) {
                 continue;
             }
-            for (const pattern of replaceTarget?.patterns ?? []) {
-                target = target.replace(new RegExp(pattern.regexp, pattern.flags), pattern.replace);
-            }
+            target = targetName(wd, replaceTarget);
             break;
         }
         m.set(wd, target);
@@ -161652,10 +161689,7 @@ const getTargetGroup = async (config, target, workingDir) => {
                 group: targetConfig,
             };
         }
-        target = workingDir;
-        for (const pattern of config.replace_target?.patterns ?? []) {
-            target = target.replace(new RegExp(pattern.regexp), pattern.replace);
-        }
+        target = targetName(workingDir, config.replace_target);
         return {
             target: target,
             workingDir: workingDir,
@@ -161668,7 +161702,7 @@ const getTargetGroup = async (config, target, workingDir) => {
     const configDir = external_path_.dirname(config.config_path);
     const gitRootDir = await getRootDir(configDir);
     const wds = [];
-    const rootFiles = await listWorkingDirFiles(gitRootDir, config.working_directory_file);
+    const rootFiles = withRootWorkingDir(await listWorkingDirFiles(gitRootDir, config.working_directory_file), config.working_directory_file, config.target_groups);
     const moduleFiles = await listWorkingDirFiles(gitRootDir, config.module_file);
     const files = [...rootFiles, ...moduleFiles];
     for (const file of files) {
@@ -217629,7 +217663,7 @@ const getTargetConfig = async (inputs, config) => {
     const result = {
         working_directory: t.workingDir,
         target: target,
-        providers_lock_opts: "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
+        providers_lock_opts: "-platform=linux_amd64 -platform=darwin_arm64",
         enable_tflint: config.tflint.enabled,
         enable_trivy: config.trivy.enabled,
         tflint_fix: config.tflint.fix,
@@ -226577,14 +226611,11 @@ const getRunsOn = (config, targetGroup, wdConfig) => {
 };
 // Get target name from working directory path
 const getTargetByWorkingDirectory = (workingDirectoryPath, config) => {
-    for (const pattern of config.replace_target?.patterns ?? []) {
-        workingDirectoryPath = workingDirectoryPath.replace(new RegExp(pattern.regexp), pattern.replace);
-    }
-    return workingDirectoryPath;
+    return targetName(workingDirectoryPath, config.replace_target);
 };
 // List targets with runs_on
 const listTargets = async (config) => {
-    const files = await listWorkingDirFiles(config.git_root_dir, config.working_directory_file);
+    const files = withRootWorkingDir(await listWorkingDirFiles(config.git_root_dir, config.working_directory_file), config.working_directory_file, config.target_groups);
     const targets = new Map();
     const pwd = env/* GITHUB_WORKSPACE */.Sm;
     for (const file of files) {
@@ -227122,7 +227153,7 @@ const handleLabels = (labels, isApply, targetWDMap, labelPrefixes, targetGroups,
 };
 const list_targets_with_changed_files_main = async (executor, pr) => {
     const cfg = await getConfig();
-    const rootConfigFiles = await listWorkingDirFiles(cfg.git_root_dir, cfg.working_directory_file);
+    const rootConfigFiles = withRootWorkingDir(await listWorkingDirFiles(cfg.git_root_dir, cfg.working_directory_file), cfg.working_directory_file, cfg.target_groups);
     const moduleConfigFiles = await listWorkingDirFiles(cfg.git_root_dir, cfg.module_file);
     const configFiles = [...rootConfigFiles, ...moduleConfigFiles];
     // Identify module working dirs from moduleConfigFiles (no YAML parsing needed)
@@ -227565,7 +227596,7 @@ const create_drift_issues_run_run = async (input, ghToken, deps = defaultDepende
         return undefined;
     }
     const workingDirectoryFile = config.working_directory_file;
-    const files = await deps.listWorkingDirFiles(config.git_root_dir, workingDirectoryFile);
+    const files = withRootWorkingDir(await deps.listWorkingDirFiles(config.git_root_dir, workingDirectoryFile), workingDirectoryFile, config.target_groups);
     const dirs = files.map((file) => external_path_.dirname(file));
     // map working directories and targets
     const m = createWDTargetMap(dirs, config.target_groups, config.replace_target);

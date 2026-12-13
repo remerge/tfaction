@@ -184,9 +184,10 @@ export const run = async (
 
   const workingDirectoryFile = config.working_directory_file;
 
-  const files = await deps.listWorkingDirFiles(
-    config.git_root_dir,
+  const files = lib.withRootWorkingDir(
+    await deps.listWorkingDirFiles(config.git_root_dir, workingDirectoryFile),
     workingDirectoryFile,
+    config.target_groups,
   );
   const dirs = files.map((file) => path.dirname(file));
 

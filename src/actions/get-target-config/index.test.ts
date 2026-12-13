@@ -12,10 +12,7 @@ test("default", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["aws_role_session_name", "tfaction-plan-tests_aws_foo_dev-" + runID],
       ["enable_tflint", true],
@@ -60,10 +57,7 @@ test("config", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", false],
       ["enable_trivy", false],
@@ -118,10 +112,7 @@ test("scaffold_working_dir", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -163,10 +154,7 @@ test("tfmigrate plan", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -216,10 +204,7 @@ test("tfmigrate apply", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -269,10 +254,7 @@ test("terraform apply", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -321,10 +303,7 @@ test("explicit aws_role_session_name overrides auto-generation", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -371,10 +350,7 @@ test("terraform_docs enabled in root config", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -425,10 +401,7 @@ test("environment variables from targetGroup", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -479,10 +452,7 @@ test("environment variables from root config", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -531,10 +501,7 @@ test("gcp configuration", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["enable_tflint", true],
       ["enable_trivy", true],
       ["tflint_fix", true],
@@ -600,10 +567,7 @@ test("gcp_access_token_scopes", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -654,10 +618,7 @@ test("s3_bucket_name_tfmigrate_history", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -705,10 +666,7 @@ test("gcs_bucket_name_tfmigrate_history", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -853,10 +811,7 @@ test("only workingDir provided - target derived from workingDir", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -902,10 +857,7 @@ test("tflint_fix enabled in root config", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -957,10 +909,7 @@ test("target group env overrides root env", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/foo/dev"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],
@@ -1050,10 +999,7 @@ test("type module is inferred from tfaction_module.yaml", async () => {
     ]),
     outputs: new Map<string, string | boolean>([
       ["working_directory", "tests/aws/modules/vpc"],
-      [
-        "providers_lock_opts",
-        "-platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64",
-      ],
+      ["providers_lock_opts", "-platform=linux_amd64 -platform=darwin_arm64"],
       ["template_dir", "tests/templates/github"],
       ["enable_tflint", true],
       ["enable_trivy", true],

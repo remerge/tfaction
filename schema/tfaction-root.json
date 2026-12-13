@@ -193,6 +193,7 @@
       }
     },
     "plan_workflow_name": {
+      "default": "terraform-plan.yaml",
       "type": "string"
     },
     "plan_file_s3": {
@@ -445,6 +446,14 @@
       }
     },
     "target_groups": {
+      "default": [
+        {
+          "working_directory": "."
+        },
+        {
+          "working_directory": "**"
+        }
+      ],
       "type": "array",
       "items": {
         "type": "object",
@@ -1520,9 +1529,5 @@
         }
       }
     }
-  },
-  "required": [
-    "plan_workflow_name",
-    "target_groups"
-  ]
+  }
 }

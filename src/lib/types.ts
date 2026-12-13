@@ -262,7 +262,7 @@ export const RawConfig = z.object({
     .optional(),
   env: z.record(z.string(), z.string()).optional(),
   label_prefixes: LabelPrefixes.default(labelPrefixesDefaults),
-  plan_workflow_name: z.string(),
+  plan_workflow_name: z.string().default("terraform-plan.yaml"),
   plan_file_s3: PlanFileS3.optional(),
   plan_file_gcs: PlanFileGCS.optional(),
   auto_apps: z
@@ -328,7 +328,11 @@ export const RawConfig = z.object({
   skip_create_pr: z.boolean().default(false),
   labels: TargetLabelRule.array().optional(),
   available_providers: AvailableProvider.array().optional(),
-  target_groups: TargetGroup.array(),
+  // The repository root and every directory with a tfaction.yaml.
+  target_groups: TargetGroup.array().default([
+    { working_directory: "." },
+    { working_directory: "**" },
+  ]),
   tflint: TflintConfig.default(tflintDefaults),
   trivy: TrivyConfig.default(trivyDefaults),
   terraform_docs: TerraformDocsConfig.optional(),

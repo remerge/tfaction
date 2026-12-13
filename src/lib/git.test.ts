@@ -180,6 +180,16 @@ describe("listWorkingDirFiles", () => {
     expect(result).toEqual(["aws/dev/tfaction.yaml", "gcp/prod/tfaction.yaml"]);
   });
 
+  it("keeps a root file and skips .github", async () => {
+    vi.mocked(exec.getExecOutput).mockResolvedValue({
+      stdout: ".github/tfaction.yaml\nconfig/tfaction.yaml\ntfaction.yaml\n",
+      stderr: "",
+      exitCode: 0,
+    });
+    const result = await listWorkingDirFiles("/workspace", "tfaction.yaml");
+    expect(result).toEqual(["config/tfaction.yaml", "tfaction.yaml"]);
+  });
+
   it("passes gitRootDir as cwd and correct pattern", async () => {
     vi.mocked(exec.getExecOutput).mockResolvedValue({
       stdout: "",
@@ -189,7 +199,7 @@ describe("listWorkingDirFiles", () => {
     await listWorkingDirFiles("/workspace", "tfaction.yaml");
     expect(exec.getExecOutput).toHaveBeenCalledWith(
       "git",
-      ["ls-files", "*/tfaction.yaml"],
+      ["ls-files", "tfaction.yaml", "*/tfaction.yaml"],
       expect.objectContaining({
         cwd: "/workspace",
         ignoreReturnCode: true,

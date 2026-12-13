@@ -66,22 +66,20 @@ const getTargetByWorkingDirectory = (
   workingDirectoryPath: string,
   config: types.Config,
 ): string => {
-  for (const pattern of config.replace_target?.patterns ?? []) {
-    workingDirectoryPath = workingDirectoryPath.replace(
-      new RegExp(pattern.regexp),
-      pattern.replace,
-    );
-  }
-  return workingDirectoryPath;
+  return lib.targetName(workingDirectoryPath, config.replace_target);
 };
 
 // List targets with runs_on
 const listTargets = async (
   config: types.Config,
 ): Promise<Map<string, string>> => {
-  const files = await git.listWorkingDirFiles(
-    config.git_root_dir,
+  const files = lib.withRootWorkingDir(
+    await git.listWorkingDirFiles(
+      config.git_root_dir,
+      config.working_directory_file,
+    ),
     config.working_directory_file,
+    config.target_groups,
   );
 
   const targets = new Map<string, string>();
