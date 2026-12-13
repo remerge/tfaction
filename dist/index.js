@@ -157741,19 +157741,23 @@ const hasFileChangedPorcelain = async (file, cwd) => {
 /**
  * List all files matching the pattern in the git repository.
  * List files by git ls-files.
+ *
+ * A file at the root of the repository counts too, so the root can be a
+ * working directory next to nested ones. Files under .github/ never mark a
+ * working directory: .github/tfaction.yaml is the root config.
  * @param gitRootDir - Absolute path to the git root directory
  * @param fileName - File name pattern to search for
  * @returns Relative file paths from git_root_dir
  */
 const listWorkingDirFiles = async (gitRootDir, fileName) => {
-    const result = await lib_exec/* getExecOutput */.H("git", ["ls-files", `*/${fileName}`], {
+    const result = await lib_exec/* getExecOutput */.H("git", ["ls-files", fileName, `*/${fileName}`], {
         ignoreReturnCode: true,
         silent: true,
         cwd: gitRootDir,
     });
     const arr = [];
     for (const line of result.stdout.split("\n").map((l) => l.trim())) {
-        if (line === "") {
+        if (line === "" || line.startsWith(".github/")) {
             continue;
         }
         arr.push(line);
