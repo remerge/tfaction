@@ -2113,3 +2113,39 @@ test("test_workflow: duplicate working_directory in only_plan and plan_and_apply
     /working_directories appear in both only_plan and plan_and_apply/,
   );
 });
+
+test("root working directory next to a nested one", async () => {
+  const targets = async (changedFiles: string[]) =>
+    (
+      await run({
+        config: {
+          target_groups: [
+            { working_directory: "config" },
+            { working_directory: "." },
+          ],
+          replace_target: { patterns: [{ regexp: "^\\.$", replace: "infra" }] },
+        },
+        isApply: false,
+        labels: [],
+        changedFiles,
+        configFiles: ["config/tfaction.yaml", "tfaction.yaml"],
+        prBody: "",
+        payload: { pull_request: { body: "" } },
+        moduleCallers: {},
+        octokit: {} as ReturnType<typeof import("@actions/github").getOctokit>,
+        prNumber: 0,
+        maxChangedWorkingDirectories: 0,
+      })
+    ).targetConfigs.map((t) => [t.target, t.working_directory]);
+
+  expect(await targets(["config/main.tf"])).toStrictEqual([
+    ["config", "config"],
+  ]);
+  expect(await targets(["main.tf", "docs/a.md"])).toStrictEqual([
+    ["infra", "."],
+  ]);
+  expect(await targets(["main.tf", "config/main.tf"])).toStrictEqual([
+    ["infra", "."],
+    ["config", "config"],
+  ]);
+});
