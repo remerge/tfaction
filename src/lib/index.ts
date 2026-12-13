@@ -62,7 +62,12 @@ export const applyConfigDefaults = async (
 export const getConfig = async (): Promise<Config> => {
   const configPath = env.TFACTION_CONFIG;
   const workspace = env.GITHUB_WORKSPACE;
-  const raw = RawConfig.parse(loadYaml(fs.readFileSync(configPath, "utf8")));
+  // Without a root config every setting takes its default.
+  const raw = RawConfig.parse(
+    fs.existsSync(configPath)
+      ? (loadYaml(fs.readFileSync(configPath, "utf8")) ?? {})
+      : {},
+  );
   return await applyConfigDefaults(raw, configPath, workspace);
 };
 
@@ -72,6 +77,28 @@ export const getConfig = async (): Promise<Config> => {
  * @param config
  * @returns a map of working directory to target name
  */
+/**
+ * The target name of a working directory: replace_target applied to the path,
+ * and the repository's name for the root (".") unless a pattern renamed it.
+ */
+export const targetName = (
+  wd: string,
+  replaceTarget: Replace | undefined,
+  repository: string | undefined = env.all.GITHUB_REPOSITORY,
+): string => {
+  let target = wd;
+  for (const pattern of replaceTarget?.patterns ?? []) {
+    target = target.replace(
+      new RegExp(pattern.regexp, pattern.flags),
+      pattern.replace,
+    );
+  }
+  if (target === "." && repository) {
+    return repository.split("/").pop() || target;
+  }
+  return target;
+};
+
 export const createWDTargetMap = (
   wds: string[],
   targetGroups: TargetGroup[],
@@ -84,12 +111,7 @@ export const createWDTargetMap = (
       if (!minimatch(wd, tg.working_directory)) {
         continue;
       }
-      for (const pattern of replaceTarget?.patterns ?? []) {
-        target = target.replace(
-          new RegExp(pattern.regexp, pattern.flags),
-          pattern.replace,
-        );
-      }
+      target = targetName(wd, replaceTarget);
       break;
     }
     m.set(wd, target);
@@ -247,10 +269,7 @@ export const getTargetGroup = async (
         group: targetConfig,
       };
     }
-    target = workingDir;
-    for (const pattern of config.replace_target?.patterns ?? []) {
-      target = target.replace(new RegExp(pattern.regexp), pattern.replace);
-    }
+    target = targetName(workingDir, config.replace_target);
     return {
       target: target,
       workingDir: workingDir,
