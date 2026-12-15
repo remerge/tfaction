@@ -168,7 +168,7 @@ describe("run", () => {
     );
   });
 
-  it("PR, init succeeds, lock not changed: init + providers lock + providers, no commit", async () => {
+  it("PR, init succeeds, lock not changed: init + providers, no providers lock, no commit", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     const gitMod = await import("../../lib/git");
     vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
@@ -181,8 +181,8 @@ describe("run", () => {
 
     await run(input);
 
-    // init + providers lock + providers = 3 exec calls
-    expect(mockExecutor.exec).toHaveBeenCalledTimes(3);
+    // init + providers = 2 exec calls; providers lock is skipped
+    expect(mockExecutor.exec).toHaveBeenCalledTimes(2);
     // init (no comment, ignoreReturnCode)
     expect(mockExecutor.exec).toHaveBeenNthCalledWith(
       1,
@@ -190,22 +190,16 @@ describe("run", () => {
       ["init", "-input=false"],
       expect.objectContaining({ ignoreReturnCode: true }),
     );
-    // providers lock
-    expect(mockExecutor.exec).toHaveBeenNthCalledWith(
-      2,
-      "terraform",
-      expect.arrayContaining(["providers", "lock"]),
-      expect.objectContaining({
-        comment: { token: "test-token" },
-      }),
-    );
     // providers
     expect(mockExecutor.exec).toHaveBeenNthCalledWith(
-      3,
+      2,
       "terraform",
       ["providers"],
       expect.any(Object),
     );
+    for (const call of mockExecutor.exec.mock.calls) {
+      expect(call[1]).not.toContain("lock");
+    }
     expect(commitMod.create).not.toHaveBeenCalled();
   });
 
@@ -213,7 +207,10 @@ describe("run", () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
     const gitMod = await import("../../lib/git");
-    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    // init changed the lock file, providers lock settled it
+    vi.mocked(gitMod.hasFileChanged)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
     failOnceWithOutput(mockExecutor, lockConflictOutput);
 
     const input = {
@@ -259,7 +256,7 @@ describe("run", () => {
     await run(input);
 
     expect(fs.writeFileSync).not.toHaveBeenCalled();
-    expect(mockExecutor.exec).toHaveBeenCalledTimes(4);
+    expect(mockExecutor.exec).toHaveBeenCalledTimes(3); // init + init (retry) + providers
     expect(mockExecutor.exec).toHaveBeenNthCalledWith(
       2,
       "terraform",
@@ -486,7 +483,10 @@ versions
   it("terragrunt run available: uses run -- prefix on providers lock and providers", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     const gitMod = await import("../../lib/git");
-    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    // init changed the lock file, providers lock settled it
+    vi.mocked(gitMod.hasFileChanged)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
 
     const input = {
       ...createBaseInput(mockExecutor),
@@ -520,7 +520,10 @@ versions
   it("terragrunt run not available: no run -- prefix", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     const gitMod = await import("../../lib/git");
-    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    // init changed the lock file, providers lock settled it
+    vi.mocked(gitMod.hasFileChanged)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
 
     const input = {
       ...createBaseInput(mockExecutor),
@@ -558,7 +561,10 @@ versions
   it("splits providersLockOpts by whitespace correctly", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     const gitMod = await import("../../lib/git");
-    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    // init changed the lock file, providers lock settled it
+    vi.mocked(gitMod.hasFileChanged)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
 
     const input = {
       ...createBaseInput(mockExecutor),
@@ -579,7 +585,10 @@ versions
   it("empty providersLockOpts: produces providers lock with no extra args", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     const gitMod = await import("../../lib/git");
-    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    // init changed the lock file, providers lock settled it
+    vi.mocked(gitMod.hasFileChanged)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
 
     const input = {
       ...createBaseInput(mockExecutor),

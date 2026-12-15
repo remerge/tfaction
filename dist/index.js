@@ -246052,6 +246052,14 @@ const terraform_init_run_run = async (input) => {
                 }
             }
         }
+        else if (existedBefore &&
+            !(await hasFileChanged(".terraform.lock.hcl", input.workingDir))) {
+            // init found every provider in the lock file and needed no change, so
+            // the committed lock file is complete for this platform. Skip
+            // `providers lock`: it downloads every provider again for every
+            // platform, which ignores the plugin cache and takes about a minute.
+            lib_core.info("Skipped providers lock: terraform init left .terraform.lock.hcl unchanged");
+        }
         else {
             // Non-module: providers lock + commit if changed
             const lockArgs = input.providersLockOpts
