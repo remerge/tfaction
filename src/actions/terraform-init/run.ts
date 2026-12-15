@@ -150,6 +150,17 @@ export const run = async (input: RunInput): Promise<void> => {
           fs.writeFileSync(lockFile, contentBefore);
         }
       }
+    } else if (
+      existedBefore &&
+      !(await git.hasFileChanged(".terraform.lock.hcl", input.workingDir))
+    ) {
+      // init found every provider in the lock file and needed no change, so
+      // the committed lock file is complete for this platform. Skip
+      // `providers lock`: it downloads every provider again for every
+      // platform, which ignores the plugin cache and takes about a minute.
+      core.info(
+        "Skipped providers lock: terraform init left .terraform.lock.hcl unchanged",
+      );
     } else {
       // Non-module: providers lock + commit if changed
       const lockArgs = input.providersLockOpts
